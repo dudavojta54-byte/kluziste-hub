@@ -9,15 +9,18 @@ import type {
   Announcement,
   Application,
   Availability,
+  CashEntry,
   Contact,
   DocumentRow,
   HourMilestone,
   MilestoneOverview,
   MyMilestones,
+  LessonClient,
   LessonType,
   Location,
   Notification,
   OccurrenceFull,
+  PrivateRequest,
   Profile,
   RewardSettings,
   Statement,
@@ -340,7 +343,7 @@ export function useRpc<TArgs extends Record<string, unknown>, TResult = unknown>
 
 const DEFAULT_INVALIDATE: QueryKey[] = [
   ["occurrences"], ["applications"], ["dashboard"], ["suggestions"], ["statement"], ["team_overview"],
-  ["work_reports"], ["credit_history"], ["milestones"],
+  ["work_reports"], ["credit_history"], ["milestones"], ["cash"], ["private_requests"],
 ];
 
 /** Přímý zápis do tabulky (chráněno RLS) */
@@ -389,5 +392,41 @@ export function useMyLessonsToReport(userId: string) {
       );
       return occ.filter((o) => o.assignments.some((a) => a.user_id === userId && a.status === "active"));
     },
+  });
+}
+
+// ---------------------------------------------------------------- individuální lekce a hotovost
+export function usePrivateRequests() {
+  return useQuery({
+    queryKey: ["private_requests"],
+    queryFn: () => unwrap<PrivateRequest[]>(sb().rpc("private_requests_overview")),
+  });
+}
+
+/** U těchto programů instruktor zadává, jak klient zaplatil */
+export const isPaidByClient = (code: string | null | undefined) => code === "individual" || code === "individual_own";
+
+/** Kontakt na klienta – vrátí null, pokud na něj uživatel nemá právo */
+export function useLessonClient(occurrenceId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["lesson_client", occurrenceId],
+    enabled,
+    queryFn: () => unwrap<LessonClient | null>(sb().rpc("lesson_client", { p_occurrence: occurrenceId })),
+  });
+}
+
+export function useLessonPayments(occurrenceIds: string[], enabled = true) {
+  return useQuery({
+    queryKey: ["cash", "lessons", ...occurrenceIds],
+    enabled: enabled && occurrenceIds.length > 0,
+    queryFn: () => unwrap<CashEntry[]>(sb().from("cash_entries").select("*").in("occurrence_id", occurrenceIds)),
+  });
+}
+
+export function useCashEntries(period: string, enabled = true) {
+  return useQuery({
+    queryKey: ["cash", "period", period],
+    enabled,
+    queryFn: () => unwrap<CashEntry[]>(sb().from("cash_entries").select("*").eq("period", period)),
   });
 }

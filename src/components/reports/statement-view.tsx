@@ -3,6 +3,7 @@
 import { Award, CheckCircle2, Clock, Download, Lock, Wallet } from "lucide-react";
 import Link from "next/link";
 import { LoadingList, SectionTitle, StatCard, ToneBadge, TypeDot } from "@/components/common";
+import { CashSummary } from "@/components/private/cash";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -39,6 +40,8 @@ export function StatementView({ userId, period }: { userId: string; period: stri
         <StatCard label="Dokončené lekce" icon={CheckCircle2} value={s.lessons} />
         <StatCard label="Bonusy" icon={Award} value={fmtMoney(s.bonus_amount)} />
       </div>
+
+      <CashSummary s={s} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="gap-3 p-4 sm:p-5">

@@ -59,7 +59,9 @@ const TABLE_KEYS: Record<string, string[][]> = {
   hour_milestones: [["hour_milestones"], ["milestones"]],
   work_reports: [["work_reports"]],
   credit_ledger: [["statement"], ["team_overview"], ["credit_history"]],
-  notifications: [["notifications"]],
+  notifications: [["notifications"], ["private_requests"]],
+  private_requests: [["private_requests"], ["lesson_client"]],
+  cash_entries: [["cash"], ["statement"]],
   announcements: [["announcements"]],
 };
 

@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/reset-hesla", "/auth", "/offline"];
+const PUBLIC_PATHS = ["/login", "/reset-hesla", "/auth", "/offline", "/rezervace"];
 
 /**
  * Obnovuje Supabase session (refresh token) a přesměrovává nepřihlášené

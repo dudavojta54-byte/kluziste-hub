@@ -58,9 +58,19 @@ describe("9. měsíční export CSV", () => {
     const csv = teamSummaryCsv([s, { ...s, name: "Petr Svoboda", total_amount: 1000, hours: 2 }]);
     expect(csv.startsWith("﻿")).toBe(true);
     const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("Instruktor;Způsob odměny;Hodiny;Dokončené lekce;Za lekce (Kč);Bonusy (Kč);Celkem (Kč)");
-    expect(lines[1]).toBe("Anna Nováková;Podle kreditů programů;3;2;950;500;1450");
-    expect(lines.at(-1)).toBe("Celkem;;5;4;1900;1000;2450");
+    expect(lines[0]).toBe("Instruktor;Způsob odměny;Hodiny;Dokončené lekce;Za lekce (Kč);Bonusy (Kč);Celkem (Kč);Vybraná hotovost (Kč);Předaná hotovost (Kč);K výplatě (Kč)");
+    expect(lines[1]).toBe("Anna Nováková;Podle kreditů programů;3;2;950;500;1450;0;0;1450");
+    expect(lines.at(-1)).toBe("Celkem;;5;4;1900;1000;2450;0;0;2450");
+  });
+
+  test("hotovost: strhne se z výplaty v souhrnu i detailu", () => {
+    const c: StatementWithName = { ...s, cash_collected: 1900, cash_handed: 200, payout_amount: -250, cash_entries: [
+      { id: "1", kind: "payment", method: "cash", amount: 1900, entry_date: "2026-12-05", occurrence_id: "o", title: "Individuální lekce", note: null },
+      { id: "2", kind: "handover", method: null, amount: 200, entry_date: "2026-12-06", occurrence_id: null, title: null, note: null }] };
+    expect(teamSummaryCsv([c, s]).trim().split("\r\n").at(-1)).toBe("Celkem;;6;4;1900;1000;2900;1900;200;1200");
+    expect(statementDetailCsv([c])).toContain("Platba: Hotově instruktorovi");
+    expect(statementDetailCsv([c])).toMatch(/K VÝPLATĚ;.*;-250;/);
+    expect(statementDetailCsv([s])).not.toContain("K VÝPLATĚ");
   });
 
   test("detail: řádky lekcí, bonusů a souhrnu, správné escapování", () => {

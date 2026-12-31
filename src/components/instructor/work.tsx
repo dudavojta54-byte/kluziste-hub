@@ -4,6 +4,7 @@ import { CalendarClock, Check, ClipboardCheck, Plus, UserPlus } from "lucide-rea
 import Link from "next/link";
 import { useState } from "react";
 import { Field, NativeSelect, Spinner, ToneBadge, TypeDot } from "@/components/common";
+import { parseAmount, PaymentFields, paymentValid, type PaymentValue } from "@/components/private/cash";
 import { useUser } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,11 +13,26 @@ import { Input } from "@/components/ui/input";
 import { AVAILABILITY_DEADLINE_WEEKDAY } from "@/lib/constants";
 import { addDays, isoWeekday, startOfWeek, todayPrague } from "@/lib/dates";
 import { durationHours, fmtDate, fmtDateShort, fmtMoney, fmtTimeRange, fmtWeekday } from "@/lib/format";
-import { rateOf, useAvailability, useCreditValue, useLessonTypes, useLocations, useMyLessonsToReport, useRpc, useWorkReports } from "@/lib/queries";
+import { isPaidByClient, rateOf, useAvailability, useCreditValue, useLessonClient, useLessonPayments, useLessonTypes, useLocations, useMyLessonsToReport, useRpc, useWorkReports } from "@/lib/queries";
 import type { OccurrenceFull, WorkReport } from "@/lib/types";
 
 // ------------------------------------------------------------------ vykázání odučeného času
-export function ReportWorkForm({ occ, report, compact }: { occ: OccurrenceFull; report?: WorkReport; compact?: boolean }) {
+type ReportProps = { occ: OccurrenceFull; report?: WorkReport; compact?: boolean };
+
+export function ReportWorkForm(props: ReportProps) {
+  const user = useUser();
+  const paid = isPaidByClient(props.occ.lesson_type.code);
+  const client = useLessonClient(props.occ.id, paid);
+  const payments = useLessonPayments([props.occ.id], paid);
+  if (!paid) return <ReportFields {...props} />;
+  if (client.isLoading || payments.isLoading) return <Spinner />;
+  const p = payments.data?.find((x) => x.user_id === user.id);
+  return <ReportFields {...props} payment={{ method: p?.method ?? "", amount: String(p?.amount ? Number(p.amount) : client.data?.price ?? "") }} />;
+}
+
+function ReportFields({ occ, report, compact, payment }: ReportProps & { payment?: PaymentValue }) {
+  const [pay, setPay] = useState<PaymentValue>(payment ?? { method: "", amount: "" });
+  const record = useRpc<{ p_occurrence: string; p_method: string; p_amount: number }>("record_lesson_payment");
   const planned = durationHours(occ.starts_at, occ.ends_at);
   const [hours, setHours] = useState(String(report?.hours ?? planned).replace(".", ","));
   const [note, setNote] = useState(report?.note ?? "");
@@ -24,8 +40,16 @@ export function ReportWorkForm({ occ, report, compact }: { occ: OccurrenceFull; 
     success: "Odučený čas vykázán. Správce ho schválí.",
   });
   const value = Number(hours.replace(",", "."));
+  const busy = submit.isPending || record.isPending;
+  // nejdřív platba: kdyby selhala, lekce se nevykáže bez ní
+  const send = async () => {
+    try {
+      if (payment) await record.mutateAsync({ p_occurrence: occ.id, p_method: pay.method, p_amount: pay.method === "unpaid" ? 0 : parseAmount(pay.amount) });
+      await submit.mutateAsync({ p_occurrence: occ.id, p_hours: value, p_note: note || null });
+    } catch { /* hlášku zobrazí useRpc */ }
+  };
   return (
-    <div className={compact ? "flex flex-wrap items-end gap-2" : "grid gap-2 sm:grid-cols-[110px_1fr_auto] sm:items-end"}>
+    <div className={compact || payment ? "flex flex-wrap items-end gap-2" : "grid gap-2 sm:grid-cols-[110px_1fr_auto] sm:items-end"}>
       <Field label="Odučeno (h)">
         <Input inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} className="w-full sm:w-28" />
       </Field>
@@ -34,9 +58,9 @@ export function ReportWorkForm({ occ, report, compact }: { occ: OccurrenceFull; 
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="např. lekce se protáhla" />
         </Field>
       )}
-      <Button disabled={submit.isPending || !(value > 0 && value <= 16)}
-        onClick={() => submit.mutate({ p_occurrence: occ.id, p_hours: value, p_note: note || null })}>
-        {submit.isPending ? <Spinner /> : <Check />} {report ? "Upravit" : "Vykázat"}
+      {payment && <PaymentFields value={pay} onChange={setPay} />}
+      <Button disabled={busy || !(value > 0 && value <= 16) || (!!payment && !paymentValid(pay))} onClick={send}>
+        {busy ? <Spinner /> : <Check />} {report ? "Upravit" : "Vykázat"}
       </Button>
     </div>
   );

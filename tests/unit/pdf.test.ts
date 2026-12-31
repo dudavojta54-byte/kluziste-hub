@@ -16,7 +16,7 @@ const s: StatementWithName = {
 };
 
 test("9. PDF výkaz s českou diakritikou a stránkováním", async () => {
-  const bytes = await buildStatementsPdf({ title: "Výkaz", periodLabel: "Prosinec 2026", closed: false, statements: [s, { ...s, name: "Čeněk Šťastný" }], detail: true });
+  const bytes = await buildStatementsPdf({ title: "Výkaz", periodLabel: "Prosinec 2026", closed: false, statements: [s, { ...s, name: "Čeněk Šťastný", cash_collected: 4000, cash_handed: 100, payout_amount: -275 }], detail: true });
   expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
   const doc = await PDFDocument.load(bytes);
   expect(doc.getPageCount()).toBeGreaterThan(2);   // 120 řádků => více stran

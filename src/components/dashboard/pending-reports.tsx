@@ -9,8 +9,9 @@ import { Spinner, TypeDot, UserAvatar } from "@/components/common";
 import { useUser } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PAYMENT_METHOD } from "@/lib/constants";
 import { durationHours, fmtDateShort, fmtMoney, fmtNum, fmtTimeRange, fullName } from "@/lib/format";
-import { rateOf, useCreditValue, useProfilesById } from "@/lib/queries";
+import { rateOf, useCreditValue, useLessonPayments, useProfilesById } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 
 interface PendingRow {
@@ -42,6 +43,7 @@ export function PendingReports() {
     },
   });
   const rows = q.data ?? [];
+  const payments = useLessonPayments(rows.map((r) => r.occurrence_id));
   if (!user.isAdmin || rows.length === 0) return null;
 
   const approve = async (list: PendingRow[]) => {
@@ -82,6 +84,9 @@ export function PendingReports() {
                     <TypeDot color={r.occurrence.lesson_type.color} />
                     {fmtDateShort(r.occurrence.starts_at)} {fmtTimeRange(r.occurrence.starts_at, r.occurrence.ends_at)} · {r.occurrence.title}
                   </Link>
+                  {payments.data?.filter((p) => p.occurrence_id === r.occurrence_id && p.user_id === r.user_id).map((p) => (
+                    <div key={p.id} className="text-xs font-medium">{PAYMENT_METHOD[p.method ?? "unpaid"]}{p.method !== "unpaid" && `: ${fmtMoney(p.amount)}`}</div>
+                  ))}
                   {r.note && <div className="text-xs italic text-muted-foreground">„{r.note}“</div>}
                 </div>
               </div>

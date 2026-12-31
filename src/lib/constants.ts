@@ -7,6 +7,7 @@ import type {
   BonusReason,
   ContactCategory,
   OccurrenceStatus,
+  PaymentMethod,
   RewardModel,
 } from "./types";
 
@@ -91,6 +92,12 @@ export const TIER: Record<Tier, { label: string; description: string; tone: Tone
   flexible: { label: "Flexibilní", description: "Posily na eventy, špičky a záskoky", tone: "muted" },
 };
 export const TIER_ORDER: Record<Tier, number> = { main: 0, development: 1, flexible: 2 };
+
+export const PAYMENT_METHOD: Record<PaymentMethod, string> = {
+  cash: "Hotově instruktorovi",
+  transfer: "Převodem / předem",
+  unpaid: "Nezaplaceno",
+};
 
 /** Týdenní rytmus plánování */
 export const AVAILABILITY_DEADLINE_WEEKDAY = 3; // středa

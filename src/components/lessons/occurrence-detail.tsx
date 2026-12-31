@@ -10,6 +10,7 @@ import { useState } from "react";
 import { EmptyState, Field, LoadingList, NativeSelect, SectionTitle, Spinner, ToneBadge, TypeDot, UserAvatar } from "@/components/common";
 import { ReportWorkForm } from "@/components/instructor/work";
 import { ApplyButton, occurrenceRelation } from "@/components/lessons/occurrence-card";
+import { AdminPayments, ClientCard } from "@/components/private/cash";
 import { useUser } from "@/components/providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -112,10 +113,12 @@ export function OccurrenceDetail({ id }: { id: string }) {
             </Card>
           )}
           {user.isAdmin && started && o.status !== "cancelled" && <AttendancePanel o={o} />}
+          {user.isAdmin && started && o.status !== "cancelled" && <AdminPayments o={o} />}
           {user.isStaff && o.status === "scheduled" && <ApplicationsPanel o={o} />}
         </div>
 
         <div className="space-y-6">
+          <ClientCard o={o} canSee={rel.isMine || user.isStaff} />
           <Card className="gap-3 p-4 sm:p-5">
             <SectionTitle>Obsazení</SectionTitle>
             {rel.assigned.length === 0 ? (
@@ -490,7 +493,7 @@ function AttendancePanel({ o }: { o: OccurrenceFull }) {
             const existing = records.data?.find((x) => x.assignment_id === a.id);
             const hours = r.status === "absent" ? 0 : Number(r.hours.replace(",", ".")) || 0;
             return (
-              <div key={a.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_150px_100px_auto] sm:items-center">
+              <div key={a.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_140px_72px_auto] sm:items-center">
                 <div className="flex items-center gap-2">
                   <UserAvatar profile={map.get(a.user_id)} />
                   <div>

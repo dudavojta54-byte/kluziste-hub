@@ -16,6 +16,7 @@ import { EmptyState, LoadingList, PageHeader, SectionTitle, StatCard, ToneBadge,
 import { PendingReports } from "@/components/dashboard/pending-reports";
 import { MilestonesToHand } from "@/components/instructor/milestones";
 import { TeamTable } from "@/components/dashboard/team-table";
+import { PrivateRequestsHint } from "@/components/private/private-lessons";
 import { useUser } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,6 +75,7 @@ export function AdminDashboardView() {
         </Card>
       )}
 
+      <div className="mt-4"><PrivateRequestsHint /></div>
       <div className="mt-4"><PendingReports /></div>
       <div className="mt-4"><MilestonesToHand /></div>
 

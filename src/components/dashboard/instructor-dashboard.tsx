@@ -8,6 +8,7 @@ import { EmptyState, LoadingList, PageHeader, SectionTitle, StatCard, ToneBadge,
 import { MilestoneProgress } from "@/components/instructor/milestones";
 import { AvailabilityReminder, LessonsToReport, OwnClientDialog } from "@/components/instructor/work";
 import { OccurrenceCard, occurrenceRelation, useMyApplicationMap } from "@/components/lessons/occurrence-card";
+import { PrivateRequestsHint } from "@/components/private/private-lessons";
 import { useUser } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,6 +61,7 @@ export function InstructorDashboard() {
 
       <AvailabilityReminder />
       <LessonsToReport />
+      <PrivateRequestsHint />
 
       {next && (
         <Link href={`/lekce/${next.id}`} className="ice-gradient block rounded-2xl p-5 text-white shadow-lg shadow-sky-900/10 sm:p-6">

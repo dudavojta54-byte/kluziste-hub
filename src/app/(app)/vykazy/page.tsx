@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Field, LoadingList, MonthPicker, NativeSelect, PageHeader, SectionTitle, Spinner, ToneBadge } from "@/components/common";
 import { TeamTable } from "@/components/dashboard/team-table";
+import { CashOverview, HandoverDialog } from "@/components/private/cash";
 import { useUser } from "@/components/providers";
 import { StatementView } from "@/components/reports/statement-view";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ function Reports() {
       {tab === "tym" && user.isStaff && (
         <div className="space-y-4">
           {user.isAdmin && <PeriodControls period={period} />}
+          {user.isAdmin && <CashOverview period={period} onSelect={(id) => nav({ pohled: "instruktor", instruktor: id })} />}
           <TeamTable period={period} onPeriodChange={(p) => nav({ obdobi: p })} showExport />
         </div>
       )}
@@ -125,8 +127,9 @@ function InstructorAdmin({ period, selected, onSelect }: { period: string; selec
           </NativeSelect>
         </Field>
         {current && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <BonusDialog userId={current} name={fullName(person)} />
+            <HandoverDialog userId={current} name={fullName(person)} period={period} />
             <RewardDialog userId={current} name={fullName(person)} />
           </div>
         )}

@@ -212,9 +212,67 @@ export interface Statement {
   base_amount: number;
   total_amount: number;
   closed: boolean;
+  /** Hotovost (chybí ve výkazech uzavřených před zavedením evidence) */
+  cash_collected?: number;
+  cash_handed?: number;
+  payout_amount?: number;
+  cash_entries?: { id: string; kind: "payment" | "handover"; method: PaymentMethod | null; amount: number; entry_date: string; occurrence_id: string | null; title: string | null; note: string | null }[];
   by_type: { lesson_type_id: string; name: string; color: string; hours: number; credits: number; lessons: number; amount: number; hourly_rate: number }[];
   items: StatementItem[];
   bonuses: { id: string; reason: BonusReason; reason_text: string; awarded_on: string; credits: number; amount: number }[];
+}
+
+export type PaymentMethod = "cash" | "transfer" | "unpaid";
+
+export interface CashEntry {
+  id: string;
+  user_id: string;
+  period: string;
+  kind: "payment" | "handover";
+  method: PaymentMethod | null;
+  amount: number;
+  occurrence_id: string | null;
+  entry_date: string;
+}
+
+export interface LessonClient {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  persons: number;
+  price: number;
+  note: string | null;
+}
+
+export interface PrivateRequest {
+  id: string;
+  status: "new" | "offered" | "confirmed" | "cancelled";
+  persons: number;
+  price: number;
+  duration_minutes: number;
+  time_note: string | null;
+  note: string | null;
+  client_message: string | null;
+  offer_note: string | null;
+  offered_at: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+  occurrence_id: string | null;
+  occurrence_status: string | null;
+  location: string;
+  instructor_id: string | null;
+  instructor_name: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_mine: boolean | null;
+  client_name: string | null;
+  client_phone: string | null;
+  client_email: string | null;
+  client_emailed_at: string | null;
+  token: string | null;
+  original_text: string | null;
+  client_times: { id: string; starts_at: string; busy: boolean }[];
+  offered_times: { id: string; starts_at: string }[];
 }
 
 export interface TeamOverviewRow {

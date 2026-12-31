@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { ATTENDANCE_STATUS, BONUS_REASON, REWARD_MODEL } from "./constants";
-import type { StatementWithName } from "./export";
+import { cashOf, type StatementWithName } from "./export";
 
 const NAVY = rgb(0.12, 0.17, 0.32);
 const ICE = rgb(0.2, 0.55, 0.85);
@@ -66,7 +66,8 @@ export async function buildStatementsPdf(opts: {
   doc.registerFontkit(fontkit);
   const dir = path.join(process.cwd(), "assets", "fonts");
   const [r, b] = await Promise.all([readFile(path.join(dir, "Inter_400Regular.ttf")), readFile(path.join(dir, "Inter_700Bold.ttf"))]);
-  const ctx: Ctx = { doc, page: doc.addPage([WIDTH, HEIGHT]), y: HEIGHT - MARGIN, regular: await doc.embedFont(r, { subset: true }), bold: await doc.embedFont(b, { subset: true }) };
+  // bez ořezu (subset): pdf-lib při něm vynechává část písmen
+  const ctx: Ctx = { doc, page: doc.addPage([WIDTH, HEIGHT]), y: HEIGHT - MARGIN, regular: await doc.embedFont(r, { subset: false }), bold: await doc.embedFont(b, { subset: false }) };
   doc.setTitle(`${opts.title} – ${opts.periodLabel}`);
   doc.setCreator("Kluziště Praha | Instructor Hub");
 
@@ -85,17 +86,21 @@ export async function buildStatementsPdf(opts: {
     ctx.y -= 18;
     const rows = opts.statements.map((s) => [
       s.name, REWARD_MODEL[s.model ?? "program"].label, n2(s.hours), String(s.lessons), czk(s.base_amount), czk(s.bonus_amount), czk(s.total_amount),
+      czk(cashOf(s).handed - cashOf(s).collected), czk(cashOf(s).payout),
     ]);
     const sum = (k: "hours" | "lessons" | "base_amount" | "bonus_amount" | "total_amount") => opts.statements.reduce((a, s) => a + Number(s[k]), 0);
-    rows.push(["Celkem", "", n2(sum("hours")), String(sum("lessons")), czk(sum("base_amount")), czk(sum("bonus_amount")), czk(sum("total_amount"))]);
+    rows.push(["Celkem", "", n2(sum("hours")), String(sum("lessons")), czk(sum("base_amount")), czk(sum("bonus_amount")), czk(sum("total_amount")),
+      czk(opts.statements.reduce((a, s) => a + cashOf(s).handed - cashOf(s).collected, 0)), czk(opts.statements.reduce((a, s) => a + cashOf(s).payout, 0))]);
     table(ctx, [
-      { label: "Instruktor", x: MARGIN, w: 130 },
-      { label: "Model", x: 175, w: 90 },
-      { label: "Hodiny", x: 300, align: "right" },
-      { label: "Lekce", x: 345, align: "right" },
-      { label: "Za lekce", x: 420, align: "right" },
-      { label: "Bonusy", x: 475, align: "right" },
-      { label: "Celkem", x: WIDTH - MARGIN, align: "right" },
+      { label: "Instruktor", x: MARGIN, w: 100 },
+      { label: "Model", x: 145, w: 75 },
+      { label: "Hodiny", x: 252, align: "right" },
+      { label: "Lekce", x: 283, align: "right" },
+      { label: "Za lekce", x: 339, align: "right" },
+      { label: "Bonusy", x: 389, align: "right" },
+      { label: "Odměna", x: 445, align: "right" },
+      { label: "Hotovost", x: 499, align: "right" },
+      { label: "K výplatě", x: WIDTH - MARGIN, align: "right" },
     ], rows, true);
   }
 
@@ -123,10 +128,15 @@ export async function buildStatementsPdf(opts: {
         ["Odučeno", `${n2(s.hours)} h`],
         ["Za lekce", czk(s.base_amount)],
         ["Bonusy", czk(s.bonus_amount)],
+        ...(cashOf(s).collected || cashOf(s).handed ? [
+          ["Odměna celkem", czk(s.total_amount)],
+          ["Vybraná hotovost", czk(-cashOf(s).collected)],
+          ...(cashOf(s).handed ? [["Předaná hotovost", czk(cashOf(s).handed)]] : []),
+        ] as [string, string][] : []),
       ];
       for (const [l, v] of lines) { ensure(ctx, 14); text(ctx, l, 380, { color: GREY }); text(ctx, v, WIDTH - MARGIN, { align: "right" }); ctx.y -= 13; }
       ensure(ctx, 16);
-      text(ctx, "Celkem k výplatě", 380, { bold: true }); text(ctx, czk(s.total_amount), WIDTH - MARGIN, { bold: true, align: "right" });
+      text(ctx, cashOf(s).payout < 0 ? "Instruktor má předat" : "Celkem k výplatě", 380, { bold: true }); text(ctx, czk(Math.abs(cashOf(s).payout)), WIDTH - MARGIN, { bold: true, align: "right" });
       ctx.y -= 22;
     }
   }

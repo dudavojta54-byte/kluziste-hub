@@ -26,6 +26,14 @@ export function pragueTime(iso: string | Date): string {
     .format(new Date(iso));
 }
 
+/** Pražské datum a čas ("YYYY-MM-DD", "HH:MM") -> ISO okamžik, včetně letního času */
+export function pragueToIso(date: string, time: string): string {
+  const wanted = Date.parse(`${date}T${time}:00Z`);
+  let t = wanted;
+  for (let i = 0; i < 2; i++) t += wanted - Date.parse(`${pragueDate(new Date(t))}T${pragueTime(new Date(t))}:00Z`);
+  return new Date(t).toISOString();
+}
+
 const toUtc = (d: string) => new Date(`${d}T00:00:00Z`);
 const fromUtc = (d: Date) => d.toISOString().slice(0, 10);
 

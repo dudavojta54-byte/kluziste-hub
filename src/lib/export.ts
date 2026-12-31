@@ -1,10 +1,15 @@
-import { ATTENDANCE_STATUS, BONUS_REASON, REWARD_MODEL } from "./constants";
+import { ATTENDANCE_STATUS, BONUS_REASON, PAYMENT_METHOD, REWARD_MODEL } from "./constants";
 import { pragueDate } from "./dates";
 import type { Statement } from "./types";
 
 export interface StatementWithName extends Statement {
   name: string;
 }
+
+/** Hotovost ve výkazu; starší uzavřené výkazy ji neobsahují => k výplatě je celá odměna */
+export const cashOf = (s: Statement) => ({
+  collected: Number(s.cash_collected ?? 0), handed: Number(s.cash_handed ?? 0), payout: Number(s.payout_amount ?? s.total_amount),
+});
 
 /** Hodnota pro CSV (oddělovač ;, české desetinné čárky, escapování uvozovek) */
 export function csvCell(v: unknown): string {
@@ -30,19 +35,22 @@ const localTime = (iso: string) =>
 
 export const SUMMARY_HEADER = [
   "Instruktor", "Způsob odměny", "Hodiny", "Dokončené lekce", "Za lekce (Kč)", "Bonusy (Kč)", "Celkem (Kč)",
+  "Vybraná hotovost (Kč)", "Předaná hotovost (Kč)", "K výplatě (Kč)",
 ];
 
 export function summaryRow(s: StatementWithName): unknown[] {
   return [
     s.name, REWARD_MODEL[s.model ?? "program"].label, Number(s.hours), Number(s.lessons),
     Number(s.base_amount), Number(s.bonus_amount), Number(s.total_amount),
+    cashOf(s).collected, cashOf(s).handed, cashOf(s).payout,
   ];
 }
 
 export function teamSummaryCsv(statements: StatementWithName[]): string {
   const rows: unknown[][] = [SUMMARY_HEADER, ...statements.map(summaryRow)];
   const sum = (k: keyof Statement) => statements.reduce((a, s) => a + Number(s[k] ?? 0), 0);
-  rows.push(["Celkem", "", sum("hours"), sum("lessons"), sum("base_amount"), sum("bonus_amount"), sum("total_amount")]);
+  rows.push(["Celkem", "", sum("hours"), sum("lessons"), sum("base_amount"), sum("bonus_amount"), sum("total_amount"),
+    ...(["collected", "handed", "payout"] as const).map((k) => statements.reduce((a, s) => a + cashOf(s)[k], 0))]);
   return toCsv(rows);
 }
 
@@ -61,6 +69,13 @@ export function statementDetailCsv(statements: StatementWithName[]): string {
     }
     rows.push([s.name, "", "", "SOUHRN", REWARD_MODEL[s.model ?? "program"].label, "", "", Number(s.hours), "",
       Number(s.total_amount), s.closed ? "uzavřeno" : "průběžné"]);
+    if (s.cash_entries?.length) {
+      for (const c of s.cash_entries) {
+        rows.push([s.name, localDate(`${c.entry_date}T12:00:00Z`), "", c.title ?? "Předaná hotovost", c.method ? `Platba: ${PAYMENT_METHOD[c.method]}` : "Hotovost", "", "", "", "",
+          Number(c.amount), c.note ?? ""]);
+      }
+      rows.push([s.name, "", "", "K VÝPLATĚ", "odměna − vybraná + předaná hotovost", "", "", "", "", cashOf(s).payout, ""]);
+    }
   }
   return toCsv(rows);
 }
